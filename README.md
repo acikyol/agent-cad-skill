@@ -4,240 +4,204 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg)](#requirements)
 
-**An agent skill that turns any coding agent into a careful parametric CAD designer.**
-Works with Claude Code, Cursor, Zed, Codex, GitHub Copilot, Antigravity, Aider and other agents that can read files and run shell commands.
+**Turn any coding agent into a parametric CAD designer.**  
+Ask for a part in any language — *"design a wall-mountable case for a Raspberry Pi 5"* — and your agent clarifies requirements, looks up real part dimensions, writes a parametric Python model (`model.py`), exports STEP/STL/DXF, renders previews, and verifies the geometry automatically.
 
-Ask for a part — *"design a wall-mountable case for a Raspberry Pi 5"* — and the agent clarifies requirements, looks up real dimensions, writes a single parametric Python model, builds STEP/STL/DXF, and verifies the result automatically before calling it done.
-The agent talks to you in the language you write in.
+Works with **Claude Code**, **Cursor**, **Zed**, **Codex**, **GitHub Copilot**, **Antigravity**, **Aider**, and other coding agents.
 
-## Contents
+---
 
-- [Features](#features)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Examples](#examples)
-- [Verification](#verification)
-- [Project structure](#project-structure)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [License](#license)
+## Installation
 
-## Features
+Pick **Global** (once on your machine) or **Local** (inside the current project folder).  
+The Python CAD environment (~500 MB) is set up automatically on first use.
 
-One workflow for every CAD job — parts, enclosures, brackets, fixtures, reverse-engineering from measurements, laser/CNC profiles and 3D-printed parts:
+### Global (all projects)
 
-1. **Clarify** — asks option-based questions until every critical requirement is clear, writes `requirements.md` and waits for your approval.
-2. **Research** — takes off-the-shelf part dimensions (Raspberry Pi, displays, motors, bearings, screws…) from official drawings or STEP files, never from memory, and records the sources.
-3. **Model** — one parametric `model.py`; every dimension is a named parameter, the model is rebuilt from scratch on every change.
-4. **Build & verify** — exports STEP, STL (in print orientation) and DXF, then checks solid validity, watertight meshes, print-bed fit, support-free printing (bridges vs. overhangs), collisions and clearances against real part models, and your own requirements.
-5. **Report** — renders preview images, writes `output/report.md`, and can export a FreeCAD `.FCStd` document.
+Best for **Claude Code**, **Codex**, and **Antigravity**. Installs into `~/.agent-cad-skill`.
 
-## Requirements
-
-- `git`
-- Python **3.10+** (3.12 recommended — the tested environment)
-- ~500 MB disk space for the CAD environment
-- [uv](https://docs.astral.sh/uv/) *(optional)* — makes environment setup much faster
-- [FreeCAD](https://www.freecad.org/) *(optional)* — only for `.FCStd` export
-- **Linux only:** the OpenGL runtime. Desktop systems usually have it; on minimal or server images install it first:
-
-  ```bash
-  sudo apt-get install -y libgl1 libegl1   # Debian / Ubuntu
-  ```
-
-  `libegl1` lets preview images render on machines without a display. Without it the build still works, but images are skipped.
-
-## Quick start
-
-macOS / Linux:
-
+**macOS / Linux**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.sh | bash
 ```
 
-Windows (PowerShell):
-
+**Windows (PowerShell)**
 ```powershell
 irm https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.ps1 | iex
 ```
 
-Then open your agent and ask for a part. The CAD environment is created automatically the first time it is needed.
+### Local (current project)
 
-> [!TIP]
-> Prefer to read scripts before piping them into a shell? Use the [manual install](#manual-install) below.
+Works with **every agent** (including **Cursor**, **Zed**, and **GitHub Copilot**). Open a terminal in your project folder and run:
 
-## Installation
+**macOS / Linux**
+```bash
+curl -fsSL https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.sh | bash -s -- --project --vendor
+```
 
-### Global (once per machine)
+**Windows (PowerShell)**
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.ps1))) --project --vendor
+```
 
-The installer clones the skill into `~/.agent-cad-skill` and registers it with agents that have a global config:
+Copies the skill into `.agents/skills/agent-cad-skill` and adds `.venv/` and `output/` to `.gitignore`, so teammates get it automatically on clone. *(Already installed globally and prefer linking instead of copying? Drop `--vendor`.)*
 
-| Agent | Where |
-|---|---|
-| Claude Code | `~/.claude/skills/agent-cad-skill` (symlink) |
-| Codex | `~/.codex/AGENTS.md` (pointer block) |
-| Antigravity CLI (`agy`) and App | `~/.gemini/config/skills/agent-cad-skill` (symlink) |
-| Cursor, Zed, Copilot | No global rules file — install per project, or paste the text the installer prints into the agent's user rules |
+### Supported agents
 
-#### Manual install
+| Agent | Global | Local (project) |
+|---|---|---|
+| **Claude Code** | `~/.claude/skills/agent-cad-skill` | `.claude/skills/agent-cad-skill` |
+| **Codex** | `~/.codex/AGENTS.md` | `AGENTS.md` |
+| **Antigravity** (`agy` & App) | `~/.gemini/config/skills/agent-cad-skill` | `.agents/skills/agent-cad-skill` |
+| **Cursor** | *Use Local, or paste printed rules* | `.cursor/rules/agent-cad-skill.mdc` |
+| **Zed** | *Use Local, or paste printed rules* | `.rules` |
+| **GitHub Copilot** | *Use Local, or paste printed rules* | `.github/copilot-instructions.md` |
+| **Aider, Jules, …** | *Use Local* | `AGENTS.md` |
+
+*On Windows, `~` is `%USERPROFILE%` (`$HOME` in PowerShell); if symlinks are disabled, the installer copies the skill instead.*
+
+<a id="manual-install"></a>
+<details>
+<summary><strong>Manual install, update, uninstall &amp; extra options</strong></summary>
+
+#### Manual install (without piping to a shell)
 
 ```bash
+# macOS / Linux
 git clone https://github.com/acikyol/agent-cad-skill.git ~/.agent-cad-skill
-python ~/.agent-cad-skill/install.py --global
+python3 ~/.agent-cad-skill/install.py --global            # or run inside a project: --project --vendor
 ```
 
-### Per project
-
-```bash
-python ~/.agent-cad-skill/install.py --project /path/to/project            # point at the global install
-python ~/.agent-cad-skill/install.py --project /path/to/project --vendor   # copy the skill into the repo
+```powershell
+# Windows (PowerShell)
+git clone https://github.com/acikyol/agent-cad-skill.git $HOME\.agent-cad-skill
+python $HOME\.agent-cad-skill\install.py --global         # or run inside a project: --project --vendor
 ```
 
-Or in one line, without a global install:
+#### Update & uninstall
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.sh | bash -s -- --project /path/to/project --vendor
-```
-
-| Agent | Project file |
-|---|---|
-| Claude Code | `.claude/skills/agent-cad-skill` |
-| Cursor | `.cursor/rules/agent-cad-skill.mdc` |
-| Zed | `.rules` |
-| Codex, Aider, Jules, … | `AGENTS.md` |
-| GitHub Copilot | `.github/copilot-instructions.md` |
-| Antigravity CLI (`agy`) and App | `.agents/skills/agent-cad-skill` (discovered natively) |
-
-`--vendor` copies the skill to `<project>/.agents/skills/agent-cad-skill` with relative paths, so everyone who clones the project gets it. Its `.venv/` and `output/` are added to `.gitignore`.
-
-### Installer options
-
-| Option | Meaning |
-|---|---|
-| `--agents claude,cursor,…` | Limit to some agents (default: all) |
-| `--with-env` | Create the shared CAD environment now (`<skill>/.venv`); otherwise the agent creates it on first use |
-| `--check` | Run the self-tests (needs the environment) |
-| `--uninstall` | Remove pointer blocks / links (and the vendored copy for `--project`) |
-| `--global --uninstall --purge` | Also delete `~/.agent-cad-skill` |
-
-Running the installer again is safe: blocks are updated in place and your own content in those files is kept.
-
-Environment variables: `AGENT_CAD_SKILL_REPO` (clone URL) and `AGENT_CAD_SKILL_HOME` (install directory) override the defaults of `install.sh` / `install.ps1`.
-
-### Update
-
-Run the one-line installer again (it does `git pull`), or:
-
-```bash
+# Update global install
 git -C ~/.agent-cad-skill pull
+
+# Update local (vendored) install — run inside your project folder
+python3 ~/.agent-cad-skill/install.py --project --vendor
+
+# Uninstall from current project
+python3 ~/.agent-cad-skill/install.py --project --uninstall
+
+# Uninstall globally (and delete ~/.agent-cad-skill)
+python3 ~/.agent-cad-skill/install.py --global --uninstall --purge
 ```
 
-Vendored copies: rerun `install.py --project <dir> --vendor`.
+*(On Windows PowerShell, replace `python3 ~/.agent-cad-skill/` with `python $HOME\.agent-cad-skill\`.)*
 
-### Uninstall
+#### Installer flags
 
-```bash
-python ~/.agent-cad-skill/install.py --global --uninstall --purge
-```
+| Flag / Env | Effect |
+|---|---|
+| `--agents claude,cursor,…` | Install only for selected agents (default: `all`) |
+| `--project [DIR]` | Target current directory by default, or pass a specific `DIR` |
+| `--vendor` | Copy skill files into the project instead of linking to global |
+| `--with-env` | Create the CAD `.venv` immediately instead of on first use |
+| `--check` | Run self-tests (requires the CAD `.venv`) |
+| `--uninstall` / `--purge` | Remove agent configs (`--purge` also deletes `~/.agent-cad-skill`) |
+| `AGENT_CAD_SKILL_HOME` / `_REPO` | Override install directory or git clone URL |
+
+Re-running the installer is safe: managed blocks are updated in place without touching your own rules.
+
+</details>
+
+---
 
 ## Usage
 
-Ask your agent in plain language, for example:
+Open your coding agent — **anywhere** with a Global install, or **inside your project** with a Local install — and invoke the skill with `/agent-cad-skill` (or just ask in plain language):
 
-- *"Design a wall-mountable case for a Raspberry Pi 5"*
-- *"I measured this bracket with calipers, model it"*
-- *"Make this part printable without supports"*
-- *"This plate will be laser cut, give me a DXF"*
+- `/agent-cad-skill Design a wall-mountable case for a Raspberry Pi 5`
+- `/agent-cad-skill I measured this bracket with calipers, model it`
+- `/agent-cad-skill Make this part printable without supports`
+- `/agent-cad-skill This plate will be laser cut, give me a DXF`
 
-The agent reads `SKILL.md` and walks through the workflow above.
+The agent automatically follows a 5-step workflow:
 
-### Running a build yourself
+1. **Clarify** — asks option-based questions, writes `requirements.md`, and waits for approval.
+2. **Research** — takes off-the-shelf part dimensions from official drawings or STEP files, never from memory.
+3. **Model** — writes one parametric `model.py` rebuilt cleanly from scratch on every edit.
+4. **Build & verify** — exports STEP, print-oriented STL, and DXF; checks solid validity, watertight meshes, bed fit, overhangs/bridges, collisions, clearances, and your requirements.
+5. **Report** — renders preview images, writes `output/report.md`, and optionally exports FreeCAD `.FCStd`.
+
+<details>
+<summary><strong>Manual CLI build &amp; <code>model.py</code> format</strong></summary>
+
+Run `build.py` directly from your project directory:
 
 ```bash
-~/.agent-cad-skill/.venv/bin/python ~/.agent-cad-skill/.agents/skills/agent-cad-skill/scripts/build.py path/to/model.py
+# Local (--vendor) install — macOS / Linux
+.agents/skills/agent-cad-skill/.venv/bin/python .agents/skills/agent-cad-skill/scripts/build.py model.py
+
+# Global install — macOS / Linux
+~/.agent-cad-skill/.agents/skills/agent-cad-skill/.venv/bin/python ~/.agent-cad-skill/.agents/skills/agent-cad-skill/scripts/build.py model.py
 ```
 
-| Option | Meaning |
-|---|---|
-| `--out DIR` | Output directory (default: `output/` next to the model) |
-| `--no-render` | Skip preview images (visual check stays *NOT_VERIFIED*) |
-| `--render-timeout SEC` | Time limit for the isolated renderer (default: 60) |
+```powershell
+# Local (--vendor) install — Windows (PowerShell)
+.\.agents\skills\agent-cad-skill\.venv\Scripts\python.exe .\.agents\skills\agent-cad-skill\scripts\build.py model.py
 
-Outputs: `step/`, `stl/`, `dxf/`, `render/`, `report.md`, `report.json`, `manifest.json`.
+# Global install — Windows (PowerShell)
+& "$HOME\.agent-cad-skill\.agents\skills\agent-cad-skill\.venv\Scripts\python.exe" "$HOME\.agent-cad-skill\.agents\skills\agent-cad-skill\scripts\build.py" model.py
+```
 
-| Exit code | Meaning |
-|---|---|
-| `0` | All executed numeric checks passed (not a full design approval) |
-| `1` | Numeric failure or an unverified collision |
-| `2` | Model or command line could not be loaded |
+- **Flags:** `--out DIR` (default `output/`), `--no-render`, `--render-timeout SEC` (default `60`)
+- **Outputs:** `step/`, `stl/`, `dxf/`, `render/`, `report.md`, `report.json`, `manifest.json`
+- **Exit codes:** `0` numeric checks passed · `1` numeric failure or unverified collision · `2` load error
 
-### Model contract
-
-A model is a plain Python file. Start from [`model_template.py`](.agents/skills/agent-cad-skill/assets/model_template.py):
+Start a model from [`model_template.py`](.agents/skills/agent-cad-skill/assets/model_template.py):
 
 ```python
-P = dict(w=40.0, t=4.0, hole_d=4.4, bed=(235, 235))   # every dimension is a parameter
+P = dict(w=40.0, t=4.0, hole_d=4.4, bed=(235, 235))  # all dimensions in mm
 
-def parts(P):          # parts to build, with print orientation and process
+def parts(P):       # manufactured parts, process, and print orientation
     return [dict(name="Bracket", shape=bracket(P), process="fdm", print_rot=[("Y", -90)])]
 
-def references(P):     # optional: real off-the-shelf parts for collision checks
+def references(P):  # optional: off-the-shelf STEP/shapes for collision checks
     return []
 
-def checks(P, S):      # your requirements as automatic checks
+def checks(P, S):   # requirements as automated assertions
     return [("R2", P["t"] >= 3.0, f"thickness {P['t']} >= 3.0")]
 
-CLEARANCES = []        # [("Lid", "Box", 0.3)] — minimum gaps in mm
+CLEARANCES = []     # [("Lid", "Box", 0.3)] — minimum gaps in mm
 ```
 
-## Examples
+</details>
 
-| Example | What it shows | Expected result |
-|---|---|---|
-| [`examples/bracket`](examples/bracket/model.py) | Simple L bracket | Passes |
-| [`examples/iskele`](examples/iskele/README.md) | Desk organizer with requirements, sources and an acceptance test | Passes |
-| [`examples/collisions`](examples/collisions/model.py) | Assembly with a collision and a too-small clearance | **Fails on purpose** |
-| [`examples/bridges`](examples/bridges/model.py) | Bridges and overhangs that need supports | **Fails on purpose** |
+---
 
-## Verification
+## Requirements
 
-Reports use three states: **PASS**, **FAIL** and **NOT_VERIFIED**. The tool never declares a design fully verified on its own — numeric checks can pass, but visual review and real-world validation remain your call. Strength, tolerances and requirements not written as `checks()` are outside the automatic proof.
+- `git` and **Python 3.10+** (3.12 recommended)
+- ~500 MB disk space for the shared CAD environment
+- Optional: [uv](https://docs.astral.sh/uv/) (faster setup, auto-manages Python 3.12), [FreeCAD](https://www.freecad.org/) (`.FCStd` export)
 
-See [docs/verification.md](docs/verification.md) for the exact semantics, limits and how to reproduce the tested environment.
+| OS / Distro | Install prerequisites |
+|---|---|
+| **macOS** (Homebrew) | `brew install git python@3.12` |
+| **Windows** (winget) | `winget install Git.Git Python.Python.3.12` |
+| **Ubuntu / Debian** (`apt`) | `sudo apt-get install -y git python3 python3-venv libgl1 libegl1` |
+| **Fedora / RHEL** (`dnf`) | `sudo dnf install -y git python3 mesa-libGL mesa-libEGL` |
+| **Arch / Manjaro / CachyOS** (`pacman`) | `sudo pacman -S --needed git python mesa` |
+| **openSUSE** (`zypper`) | `sudo zypper install -y git python3 libGL1 libEGL1` |
+
+*On Linux, the OpenGL/EGL packages (`libgl1`/`libegl1`/`mesa`) enable preview renders on headless or minimal systems; without them, builds still work and preview images are skipped.*
+
+## Verification & security
+
+Reports distinguish **PASS**, **FAIL**, and **NOT_VERIFIED**. Automated checks verify numeric geometry, not visual intent or real-world strength — see [docs/verification.md](docs/verification.md).
 
 > [!WARNING]
-> `model.py` files are executed as regular Python. Only build models you trust. See [SECURITY.md](SECURITY.md).
+> `model.py` runs as normal Python. Only build models you trust — see [SECURITY.md](SECURITY.md).
 
-## Project structure
+## Contributing & license
 
-```text
-.agents/skills/agent-cad-skill/
-├── SKILL.md                 # Main instructions — what the agent reads
-├── references/              # Clarification, part research, FDM, laser/CNC, measurements, assemblies, FreeCAD
-├── scripts/
-│   ├── build.py             # Build + verify + render + report
-│   ├── setup_env.py         # Creates the pinned Python CAD environment
-│   ├── render_worker.py     # Isolated preview renderer
-│   └── to_freecad.py        # Optional FreeCAD export
-├── assets/model_template.py # Starter model
-└── requirements.lock        # Pinned, tested dependency versions
-docs/                        # Detailed guides
-examples/                    # Example models (two fail on purpose)
-tests/                       # Self-tests and regression tests
-install.py / install.sh / install.ps1
-```
-
-## Documentation
-
-- [Verification semantics](docs/verification.md)
-- [Changelog](CHANGELOG.md)
-
-## Contributing
-
-Contributions are welcome — bug reports, new reference notes, example models and fixes. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. This project follows a [Code of Conduct](CODE_OF_CONDUCT.md).
-
-## License
-
-[MIT](LICENSE)
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [CHANGELOG.md](CHANGELOG.md).  
+Licensed under [MIT](LICENSE).

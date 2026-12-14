@@ -14,7 +14,8 @@ A full git checkout is preserved; only that skill payload is copied elsewhere.
         into the agent's user-rules setting.
 
 Per project:
-    python install.py --project <dir> [--agents cursor,zed,...] [--vendor]
+    python install.py --project [dir] [--agents cursor,zed,...] [--vendor]
+      - dir defaults to the current directory (".")
       - adds a pointer block to the project's agent files (default: all of them):
           claude   <dir>/.claude/skills/agent-cad-skill
           cursor   <dir>/.cursor/rules/agent-cad-skill.mdc
@@ -327,7 +328,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--global", dest="glob", action="store_true", help="install for this user (default)")
-    mode.add_argument("--project", metavar="DIR", help="install into a project")
+    mode.add_argument("--project", nargs="?", const=".", metavar="DIR",
+                      help="install into a project (default: current directory)")
     ap.add_argument("--agents", default="all", help="comma list or 'all' (default)")
     ap.add_argument("--vendor", action="store_true", help="--project: copy the skill into the project")
     ap.add_argument("--with-env", action="store_true", help="create the CAD environment")

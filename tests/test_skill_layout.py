@@ -46,3 +46,30 @@ class SkillLayoutTests(unittest.TestCase):
             self.assertTrue((dst / "requirements.lock").is_file())
             self.assertFalse((dst / "tests").exists())
             self.assertFalse((dst / "examples").exists())
+
+    def test_project_flag_defaults_to_current_directory(self):
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as tmp:
+            res = subprocess.run(
+                [sys.executable, str(ROOT / "install.py"), "--project", "--vendor"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr + res.stdout)
+            proj = Path(tmp)
+            self.assertTrue((proj / ".agents" / "skills" / "agent-cad-skill" / "SKILL.md").is_file())
+            self.assertTrue((proj / "AGENTS.md").is_file())
+            # Uninstall from current directory without passing a path
+            un = subprocess.run(
+                [sys.executable, str(ROOT / "install.py"), "--project", "--uninstall"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(un.returncode, 0, un.stderr + un.stdout)
+            self.assertFalse((proj / ".agents" / "skills" / "agent-cad-skill").exists())
+            self.assertFalse((proj / "AGENTS.md").exists())

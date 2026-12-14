@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-line installer (macOS / Linux):
 #   curl -fsSL https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.sh | bash
-#   curl -fsSL .../install.sh | bash -s -- --project /path/to/project --vendor
+#   curl -fsSL .../install.sh | bash -s -- --project --vendor
 # Clones or updates the skill in ~/.agent-cad-skill, then runs install.py with the given arguments
 # (default: --global). Override with AGENT_CAD_SKILL_REPO / AGENT_CAD_SKILL_HOME.
 set -euo pipefail

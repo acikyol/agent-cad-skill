@@ -1,7 +1,7 @@
 # One-line installer (Windows PowerShell):
 #   irm https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.ps1 | iex
 # With arguments:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.ps1))) --project C:\path\to\project --vendor
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/acikyol/agent-cad-skill/main/install.ps1))) --project --vendor
 # Clones or updates the skill in %USERPROFILE%\.agent-cad-skill, then runs install.py (default: --global).
 $ErrorActionPreference = "Stop"
 $Repo = if ($env:AGENT_CAD_SKILL_REPO) { $env:AGENT_CAD_SKILL_REPO } else { "https://github.com/acikyol/agent-cad-skill.git" }
